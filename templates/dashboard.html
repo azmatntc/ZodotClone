@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>Welcome, {{ current_user.username }}</h1>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Active Projects</h5>
+                    <h2 class="card-text">{{ projects|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <h3 class="mb-4">Recent Projects</h3>
+            <div class="row">
+                {% for project in projects[:3] %}
+                <div class="col-md-4 mb-4">
+                    <div class="project-card">
+                        <h4 class="project-title">{{ project.title }}</h4>
+                        <p class="project-description text-muted">{{ project.description }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-{{ 'success' if project.status == 'active' else 'secondary' }}">
+                                {{ project.status }}
+                            </span>
+                            <small class="text-muted">Created {{ project.created_at.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            {% if projects|length > 3 %}
+            <div class="text-center mt-4">
+                <a href="{{ url_for('main.projects') }}" class="btn btn-primary">View All Projects</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

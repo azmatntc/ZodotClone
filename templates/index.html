@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">Manage Projects with Ease</h1>
+        <p class="lead mb-5">Streamline your workflow, collaborate with your team, and deliver projects on time.</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">Get Started</a>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="card-title">Project Management</h3>
+                        <p class="card-text">Create and manage projects with an intuitive interface.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="card-title">Task Tracking</h3>
+                        <p class="card-text">Keep track of tasks and their progress in real-time.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="card-title">Team Collaboration</h3>
+                        <p class="card-text">Work together efficiently with your team members.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
