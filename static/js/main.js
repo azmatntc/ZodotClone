@@ -88,6 +88,12 @@ function updateTaskStatus(taskId, status, updatedBy) {
             statusBadge.className = `badge task-status bg-${status === 'completed' ? 'success' : 'primary'}`;
         }
         showToast(`Task updated by ${updatedBy}`, 'info');
+
+        // Move task card to appropriate column
+        const targetColumn = document.querySelector(`.task-list[data-status="${status}"]`);
+        if (targetColumn) {
+            targetColumn.appendChild(taskElement);
+        }
     }
 }
 
@@ -100,6 +106,29 @@ document.addEventListener('DOMContentLoaded', function() {
     if (projectContainer) {
         const projectId = projectContainer.dataset.projectId;
         socket.emit('join_project', { project_id: projectId });
+
+        // Initialize task status updates
+        document.querySelectorAll('.update-status').forEach(button => {
+            button.addEventListener('click', function() {
+                const taskCard = this.closest('.task-card');
+                const taskId = taskCard.dataset.taskId;
+                const newStatus = this.dataset.status;
+
+                fetch(`/tasks/${taskId}/update`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `status=${newStatus}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateTaskStatus(taskId, newStatus, 'you');
+                    }
+                });
+            });
+        });
 
         // Cleanup when leaving the page
         window.addEventListener('beforeunload', () => {

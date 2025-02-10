@@ -10,6 +10,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     projects = db.relationship('Project', backref='owner', lazy=True)
+    assigned_tasks = db.relationship('Task', backref='assignee', lazy=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -22,15 +23,33 @@ class Project(db.Model):
     title = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text)
     status = db.Column(db.String(20), default='active')
+    priority = db.Column(db.String(20), default='medium')
+    start_date = db.Column(db.DateTime, default=datetime.utcnow)
+    end_date = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     tasks = db.relationship('Task', backref='project', lazy=True)
+    completion_percentage = db.Column(db.Integer, default=0)
+
+    def update_completion_percentage(self):
+        if not self.tasks:
+            self.completion_percentage = 0
+            return
+
+        completed_tasks = sum(1 for task in self.tasks if task.status == 'completed')
+        self.completion_percentage = int((completed_tasks / len(self.tasks)) * 100)
 
 class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text)
     status = db.Column(db.String(20), default='pending')
+    priority = db.Column(db.String(20), default='medium')
+    category = db.Column(db.String(50), default='general')
     due_date = db.Column(db.DateTime)
+    start_date = db.Column(db.DateTime, default=datetime.utcnow)
+    completion_percentage = db.Column(db.Integer, default=0)
+    estimated_hours = db.Column(db.Float)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False)
+    assignee_id = db.Column(db.Integer, db.ForeignKey('user.id'))

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>{{ project.title }}</h1>
+            <p class="text-muted">{{ project.description }}</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+                Add Task
+            </button>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Project Progress</h5>
+                    <div class="progress mb-2">
+                        <div class="progress-bar" role="progressbar" style="width: {{ project.completion_percentage }}%">
+                            {{ project.completion_percentage }}%
+                        </div>
+                    </div>
+                    <p class="mb-0">
+                        <span class="badge bg-{{ 'success' if project.status == 'active' else 'secondary' }}">
+                            {{ project.status }}
+                        </span>
+                        <span class="badge bg-{{ 'danger' if project.priority == 'high' else 'warning' if project.priority == 'medium' else 'info' }}">
+                            {{ project.priority }} priority
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Timeline</h5>
+                    <p class="mb-1">Start: {{ project.start_date.strftime('%Y-%m-%d') }}</p>
+                    {% if project.end_date %}
+                    <p class="mb-0">End: {{ project.end_date.strftime('%Y-%m-%d') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Team Members</h5>
+                    <div id="activeUsers">
+                        <!-- Active users will be populated by WebSocket -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <h3 class="mb-4">Tasks</h3>
+            <div class="task-columns row">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            Pending
+                        </div>
+                        <div class="card-body task-list" data-status="pending">
+                            {% for task in tasks if task.status == 'pending' %}
+                            {% include 'tasks/_task_card.html' %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            In Progress
+                        </div>
+                        <div class="card-body task-list" data-status="in_progress">
+                            {% for task in tasks if task.status == 'in_progress' %}
+                            {% include 'tasks/_task_card.html' %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            Completed
+                        </div>
+                        <div class="card-body task-list" data-status="completed">
+                            {% for task in tasks if task.status == 'completed' %}
+                            {% include 'tasks/_task_card.html' %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Task Modal -->
+<div class="modal fade" id="createTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('main.create_task', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Task Title</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="priority" class="form-label">Priority</label>
+                        <select class="form-select" id="priority" name="priority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <input type="text" class="form-control" id="category" name="category">
+                    </div>
+                    <div class="mb-3">
+                        <label for="assignee_id" class="form-label">Assign To</label>
+                        <select class="form-select" id="assignee_id" name="assignee_id">
+                            <option value="">Unassigned</option>
+                            {% for member in team_members %}
+                            <option value="{{ member.id }}">{{ member.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="due_date" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="due_date" name="due_date">
+                    </div>
+                    <div class="mb-3">
+                        <label for="estimated_hours" class="form-label">Estimated Hours</label>
+                        <input type="number" class="form-control" id="estimated_hours" name="estimated_hours" step="0.5">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

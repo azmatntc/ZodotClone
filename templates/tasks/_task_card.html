@@ -1,0 +1,42 @@
+<div class="task-card card mb-3" data-task-id="{{ task.id }}">
+    <div class="card-body">
+        <h5 class="card-title">{{ task.title }}</h5>
+        <p class="card-text small">{{ task.description }}</p>
+        <div class="task-meta">
+            <div class="mb-2">
+                <span class="badge bg-{{ 'danger' if task.priority == 'high' else 'warning' if task.priority == 'medium' else 'info' }}">
+                    {{ task.priority }}
+                </span>
+                <span class="badge bg-secondary">{{ task.category }}</span>
+            </div>
+            {% if task.assignee %}
+            <div class="mb-2">
+                <small class="text-muted">Assigned to: {{ task.assignee.username }}</small>
+            </div>
+            {% endif %}
+            {% if task.due_date %}
+            <div class="mb-2">
+                <small class="text-muted">Due: {{ task.due_date.strftime('%Y-%m-%d') }}</small>
+            </div>
+            {% endif %}
+            <div class="progress mb-2">
+                <div class="progress-bar" role="progressbar" style="width: {{ task.completion_percentage }}%">
+                    {{ task.completion_percentage }}%
+                </div>
+            </div>
+        </div>
+        <div class="task-actions">
+            <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary update-status" data-status="pending">
+                    Pending
+                </button>
+                <button class="btn btn-sm btn-outline-primary update-status" data-status="in_progress">
+                    In Progress
+                </button>
+                <button class="btn btn-sm btn-outline-success update-status" data-status="completed">
+                    Completed
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
