@@ -13,8 +13,14 @@ login_manager = LoginManager()
 def create_app():
     app = Flask(__name__)
     app.secret_key = os.environ.get("FLASK_SECRET_KEY") or "dev_key_highly_secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///zodot.db")
+
+    # Configure PostgreSQL database
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_recycle": 300,
+        "pool_pre_ping": True
+    }
 
     db.init_app(app)
     login_manager.init_app(app)
@@ -23,10 +29,10 @@ def create_app():
     with app.app_context():
         from auth import auth_bp
         from routes import main_bp
-        
+
         app.register_blueprint(auth_bp)
         app.register_blueprint(main_bp)
-        
+
         db.create_all()
 
     return app
