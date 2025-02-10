@@ -1,7 +1,8 @@
 // Toast notification system
 function showToast(message, type = 'success') {
+    const notifications = document.getElementById('notifications');
     const toast = document.createElement('div');
-    toast.className = `toast show align-items-center text-white bg-${type}`;
+    toast.className = `toast show align-items-center text-white bg-${type} mb-2`;
     toast.setAttribute('role', 'alert');
     toast.innerHTML = `
         <div class="d-flex">
@@ -9,10 +10,10 @@ function showToast(message, type = 'success') {
             <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
         </div>
     `;
-    document.body.appendChild(toast);
+    notifications.appendChild(toast);
     setTimeout(() => {
         toast.remove();
-    }, 3000);
+    }, 5000);
 }
 
 // WebSocket connection
@@ -24,11 +25,13 @@ function initializeWebSocket() {
     socket.on('connect', () => {
         console.log('Connected to WebSocket');
         showToast('Connected to real-time updates', 'success');
+        updateConnectionStatus(true);
     });
 
     socket.on('disconnect', () => {
         console.log('Disconnected from WebSocket');
         showToast('Disconnected from real-time updates', 'warning');
+        updateConnectionStatus(false);
     });
 
     socket.on('user_connected', (data) => {
@@ -52,6 +55,14 @@ function initializeWebSocket() {
     socket.on('task_updated', (data) => {
         updateTaskStatus(data.task_id, data.status, data.updated_by);
     });
+}
+
+function updateConnectionStatus(connected) {
+    const statusElement = document.querySelector('#onlineStatus .badge');
+    if (statusElement) {
+        statusElement.className = `badge ${connected ? 'bg-success' : 'bg-secondary'}`;
+        statusElement.textContent = connected ? 'Online' : 'Offline';
+    }
 }
 
 function updateActiveUsers() {
