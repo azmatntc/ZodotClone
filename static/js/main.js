@@ -15,8 +15,88 @@ function showToast(message, type = 'success') {
     }, 3000);
 }
 
-// Form submission handling
+// WebSocket connection
+let socket = null;
+
+function initializeWebSocket() {
+    socket = io();
+
+    socket.on('connect', () => {
+        console.log('Connected to WebSocket');
+        showToast('Connected to real-time updates', 'success');
+    });
+
+    socket.on('disconnect', () => {
+        console.log('Disconnected from WebSocket');
+        showToast('Disconnected from real-time updates', 'warning');
+    });
+
+    socket.on('user_connected', (data) => {
+        showToast(`${data.user} is now online`, 'info');
+    });
+
+    socket.on('user_disconnected', (data) => {
+        showToast(`${data.user} went offline`, 'info');
+    });
+
+    socket.on('user_joined_project', (data) => {
+        showToast(`${data.user} joined the project`, 'info');
+        updateActiveUsers();
+    });
+
+    socket.on('user_left_project', (data) => {
+        showToast(`${data.user} left the project`, 'info');
+        updateActiveUsers();
+    });
+
+    socket.on('task_updated', (data) => {
+        updateTaskStatus(data.task_id, data.status, data.updated_by);
+    });
+}
+
+function updateActiveUsers() {
+    const activeUsersElement = document.getElementById('activeUsers');
+    if (activeUsersElement) {
+        // Refresh the active users list
+        fetch('/api/active-users')
+            .then(response => response.json())
+            .then(users => {
+                activeUsersElement.innerHTML = users
+                    .map(user => `<span class="badge bg-success me-1">${user}</span>`)
+                    .join('');
+            });
+    }
+}
+
+function updateTaskStatus(taskId, status, updatedBy) {
+    const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+    if (taskElement) {
+        const statusBadge = taskElement.querySelector('.task-status');
+        if (statusBadge) {
+            statusBadge.textContent = status;
+            statusBadge.className = `badge task-status bg-${status === 'completed' ? 'success' : 'primary'}`;
+        }
+        showToast(`Task updated by ${updatedBy}`, 'info');
+    }
+}
+
+// Initialize WebSocket when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
+    initializeWebSocket();
+
+    // Project-specific initialization
+    const projectContainer = document.querySelector('[data-project-id]');
+    if (projectContainer) {
+        const projectId = projectContainer.dataset.projectId;
+        socket.emit('join_project', { project_id: projectId });
+
+        // Cleanup when leaving the page
+        window.addEventListener('beforeunload', () => {
+            socket.emit('leave_project', { project_id: projectId });
+        });
+    }
+
+    // Form submission handling
     const forms = document.querySelectorAll('form');
     forms.forEach(form => {
         form.addEventListener('submit', function() {
@@ -35,11 +115,11 @@ if (searchInput) {
     searchInput.addEventListener('input', function(e) {
         const searchTerm = e.target.value.toLowerCase();
         const projects = document.querySelectorAll('.project-card');
-        
+
         projects.forEach(project => {
             const title = project.querySelector('.project-title').textContent.toLowerCase();
             const description = project.querySelector('.project-description').textContent.toLowerCase();
-            
+
             if (title.includes(searchTerm) || description.includes(searchTerm)) {
                 project.style.display = 'block';
             } else {

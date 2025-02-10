@@ -2,6 +2,7 @@ import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
+from flask_socketio import SocketIO
 from sqlalchemy.orm import DeclarativeBase
 
 class Base(DeclarativeBase):
@@ -9,6 +10,7 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 login_manager = LoginManager()
+socketio = SocketIO()
 
 def create_app():
     app = Flask(__name__)
@@ -25,13 +27,16 @@ def create_app():
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
+    socketio.init_app(app, cors_allowed_origins="*")
 
     with app.app_context():
         from auth import auth_bp
         from routes import main_bp
+        from events import socket_bp
 
         app.register_blueprint(auth_bp)
         app.register_blueprint(main_bp)
+        app.register_blueprint(socket_bp)
 
         db.create_all()
 
