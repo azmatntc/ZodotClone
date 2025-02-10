@@ -72,23 +72,50 @@ body {
     font-weight: 600;
     padding: 0.35rem 0.65rem;
     border-radius: 0.25rem;
+    transition: background-color 0.3s ease-in-out;
 }
 
 .task-card {
     border-left: 4px solid transparent;
-    transition: all 0.2s ease;
+    transition: all 0.3s ease-in-out;
+    position: relative;
+    overflow: hidden;
 }
 
-.task-card[data-priority="high"] {
-    border-left-color: var(--priority-high);
+.task-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background-color: transparent;
+    transition: background-color 0.3s ease-in-out;
 }
 
-.task-card[data-priority="medium"] {
-    border-left-color: var(--priority-medium);
+.task-card[data-priority="high"]::before {
+    background-color: var(--priority-high);
+    animation: priorityPulse 2s infinite;
 }
 
-.task-card[data-priority="low"] {
-    border-left-color: var(--priority-low);
+.task-card[data-priority="medium"]::before {
+    background-color: var(--priority-medium);
+}
+
+.task-card[data-priority="low"]::before {
+    background-color: var(--priority-low);
+}
+
+@keyframes priorityPulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+    100% {
+        opacity: 1;
+    }
 }
 
 .task-meta {
