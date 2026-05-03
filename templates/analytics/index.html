@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics — Zodot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.dashboard') }}">Home</a> <i class="bi bi-chevron-right"></i> Reports</div>
+    <h1 class="page-title">Reports & Analytics</h1>
+    <p class="page-subtitle">Performance insights across all your projects.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('analytics.export_projects') }}" class="btn btn-outline btn-sm"><i class="bi bi-download"></i> Export Projects</a>
+    <a href="{{ url_for('analytics.export_tasks') }}" class="btn btn-outline btn-sm"><i class="bi bi-download"></i> Export Tasks</a>
+    <a href="{{ url_for('analytics.export_time_entries') }}" class="btn btn-outline btn-sm"><i class="bi bi-clock"></i> Export Time</a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#e0e7ff"><i class="bi bi-folder2-open" style="color:#4f46e5"></i></div>
+    <div class="stat-value">{{ projects|length }}</div>
+    <div class="stat-label">Total Projects</div>
+    <div class="stat-change up"><i class="bi bi-arrow-up"></i> {{ active_projects }} active</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#d1fae5"><i class="bi bi-check2-all" style="color:#10b981"></i></div>
+    <div class="stat-value">{{ completed }}</div>
+    <div class="stat-label">Completed Tasks</div>
+    <div class="stat-change up"><i class="bi bi-check-circle"></i> Done</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fee2e2"><i class="bi bi-exclamation-triangle" style="color:#ef4444"></i></div>
+    <div class="stat-value" style="color:{% if overdue > 0 %}var(--danger){% endif %}">{{ overdue }}</div>
+    <div class="stat-label">Overdue Tasks</div>
+    <div class="stat-change {% if overdue > 0 %}down{% else %}up{% endif %}">{% if overdue > 0 %}<i class="bi bi-arrow-down"></i> Needs attention{% else %}<i class="bi bi-check"></i> All on track{% endif %}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fef3c7"><i class="bi bi-stopwatch" style="color:#f59e0b"></i></div>
+    <div class="stat-value">{{ total_hours }}h</div>
+    <div class="stat-label">Total Hours Logged</div>
+    <div class="stat-change up"><i class="bi bi-clock"></i> Tracked time</div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:24px">
+  <div class="card">
+    <div class="card-header-custom"><h3 class="card-title-custom">Task Status</h3></div>
+    <div style="padding:16px;height:220px"><canvas id="statusChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header-custom"><h3 class="card-title-custom">Priority Distribution</h3></div>
+    <div style="padding:16px;height:220px"><canvas id="priorityChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header-custom"><h3 class="card-title-custom">Completions (7 days)</h3></div>
+    <div style="padding:16px;height:220px"><canvas id="weeklyChart"></canvas></div>
+  </div>
+</div>
+
+<!-- HEALTH SCORE -->
+<div style="margin-bottom:24px">
+  <div class="card">
+    <div class="card-header-custom">
+      <h3 class="card-title-custom"><i class="bi bi-heart-pulse" style="color:var(--success)"></i> Project Health Overview</h3>
+      <span style="font-size:13px;color:var(--text-muted)">Avg Health: <strong>{{ avg_health }}</strong>/100</span>
+    </div>
+    <div style="padding:16px">
+      {% for project in projects %}
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <a href="{{ url_for('main.view_project', project_id=project.id) }}" style="font-size:14px;font-weight:600;color:var(--text);text-decoration:none;min-width:200px">{{ project.title }}</a>
+        <div style="flex:1;display:flex;align-items:center;gap:12px">
+          <div class="progress-bar-custom" style="flex:1;height:10px">
+            <div class="progress-fill {% if project.health_score == 100 %}complete{% endif %}" style="width:{{ project.health_score }}%;background:{% if project.health_score >= 80 %}var(--success){% elif project.health_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}"></div>
+          </div>
+          <span style="font-weight:700;font-size:14px;min-width:35px;text-align:right">{{ project.health_score }}</span>
+          <span class="badge-status badge-{{ project.status }}" style="font-size:11px">{{ project.status }}</span>
+          <a href="{{ url_for('analytics.project_report', project_id=project.id) }}" class="btn btn-sm btn-outline" style="padding:4px 10px;font-size:12px">Report</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- PER-PROJECT REPORTS -->
+{% if projects %}
+<div class="card">
+  <div class="card-header-custom"><h3 class="card-title-custom"><i class="bi bi-bar-chart-line" style="color:var(--primary)"></i> Per-Project Reports</h3></div>
+  <div style="padding:8px">
+    <table class="data-table">
+      <thead><tr><th>Project</th><th>Tasks</th><th>Completed</th><th>Progress</th><th>Budget Used</th><th>Risks</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for p in projects %}
+      <tr>
+        <td><a href="{{ url_for('main.view_project', project_id=p.id) }}" style="font-weight:600;color:var(--text);text-decoration:none">{{ p.title }}</a></td>
+        <td>{{ p.tasks|length }}</td>
+        <td>{{ p.tasks|selectattr('status','equalto','completed')|list|length }}</td>
+        <td style="min-width:120px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar-custom" style="flex:1"><div class="progress-fill {% if p.completion_percentage==100 %}complete{% endif %}" style="width:{{ p.completion_percentage }}%"></div></div>
+            <span style="font-size:12px;font-weight:600">{{ p.completion_percentage }}%</span>
+          </div>
+        </td>
+        <td>
+          {% if p.budget > 0 %}
+          <span style="font-size:13px">${{ "%.0f"|format(p.budget_spent or 0) }} / ${{ "%.0f"|format(p.budget) }}</span>
+          {% else %}<span style="color:var(--text-muted)">—</span>{% endif %}
+        </td>
+        <td>{{ p.risks|length }}</td>
+        <td>
+          <a href="{{ url_for('analytics.project_report', project_id=p.id) }}" class="btn btn-sm btn-primary" style="padding:4px 12px;font-size:12px">View Report</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const textColor = isDark ? '#94a3b8' : '#64748b';
+
+const statusData = {{ status_data|safe }};
+const priorityData = {{ priority_data|safe }};
+const weeklyLabels = {{ weekly_labels|safe }};
+const weeklyCompleted = {{ weekly_completed|safe }};
+
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(statusData).map(s => s.charAt(0).toUpperCase() + s.slice(1).replace('_',' ')),
+    datasets: [{ data: Object.values(statusData), backgroundColor: ['#10b981','#3b82f6','#f59e0b','#ef4444'], borderWidth: 0, hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 11 }, padding: 10 } } } }
+});
+
+new Chart(document.getElementById('priorityChart'), {
+  type: 'bar',
+  data: {
+    labels: ['High', 'Medium', 'Low'],
+    datasets: [{ data: [priorityData.high, priorityData.medium, priorityData.low], backgroundColor: ['#ef4444','#f59e0b','#3b82f6'], borderRadius: 6, barPercentage: 0.6 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: isDark ? '#1e293b' : '#f1f5f9' } }, x: { ticks: { color: textColor }, grid: { display: false } } } }
+});
+
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'line',
+  data: {
+    labels: weeklyLabels,
+    datasets: [{ label: 'Tasks Completed', data: weeklyCompleted, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.4, fill: true, pointRadius: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: isDark ? '#1e293b' : '#f1f5f9' } }, x: { ticks: { color: textColor }, grid: { display: false } } } }
+});
+</script>
+{% endblock %}

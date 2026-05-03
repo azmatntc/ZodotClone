@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ project.title }} — Zodot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.projects') }}">Projects</a> <i class="bi bi-chevron-right"></i> <a href="{{ url_for('main.view_project', project_id=project.id) }}">{{ project.title }}</a> <i class="bi bi-chevron-right"></i> Edit</div>
+    <h1 class="page-title">Edit Project</h1>
+  </div>
+  <div style="display:flex;gap:8px">
+    <form method="POST" action="{{ url_for('main.archive_project', project_id=project.id) }}" onsubmit="return confirm('Archive this project?')">
+      <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-archive"></i> Archive</button>
+    </form>
+    <form method="POST" action="{{ url_for('main.delete_project', project_id=project.id) }}" onsubmit="return confirm('Permanently delete this project and all its data?')">
+      <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i> Delete Project</button>
+    </form>
+  </div>
+</div>
+
+<div style="max-width:700px">
+  <div class="card" style="padding:28px">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Project Title *</label>
+        <input type="text" name="title" class="form-control" value="{{ project.title }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3">{{ project.description or '' }}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-control">
+            <option value="active" {% if project.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="on_hold" {% if project.status == 'on_hold' %}selected{% endif %}>On Hold</option>
+            <option value="completed" {% if project.status == 'completed' %}selected{% endif %}>Completed</option>
+            <option value="archived" {% if project.status == 'archived' %}selected{% endif %}>Archived</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-control">
+            <option value="low" {% if project.priority == 'low' %}selected{% endif %}>Low</option>
+            <option value="medium" {% if project.priority == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if project.priority == 'high' %}selected{% endif %}>High</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input type="text" name="category" class="form-control" value="{{ project.category or '' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Deadline</label>
+          <input type="date" name="end_date" class="form-control" value="{{ project.end_date.strftime('%Y-%m-%d') if project.end_date else '' }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Budget ($)</label>
+          <input type="number" name="budget" class="form-control" step="100" min="0" value="{{ project.budget or 0 }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Project Color</label>
+          <input type="color" name="color" class="form-control" value="{{ project.color or '#4f46e5' }}" style="height:42px;cursor:pointer">
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:12px">
+        <a href="{{ url_for('main.view_project', project_id=project.id) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="flex:1"><i class="bi bi-check-lg"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  {% if project.status == 'archived' %}
+  <div style="margin-top:16px">
+    <form method="POST" action="{{ url_for('main.restore_project', project_id=project.id) }}">
+      <button type="submit" class="btn btn-success w-100"><i class="bi bi-arrow-counterclockwise"></i> Restore Project</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Team Workload — Zodot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.dashboard') }}">Home</a> <i class="bi bi-chevron-right"></i> Team Workload</div>
+    <h1 class="page-title">Team Workload</h1>
+    <p class="page-subtitle">Capacity and task distribution across all team members.</p>
+  </div>
+  <a href="{{ url_for('analytics.team_report') }}" class="btn btn-outline btn-sm"><i class="bi bi-person-lines-fill"></i> Performance Report</a>
+</div>
+
+{% if workload %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+  {% for w in workload %}
+  <div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div class="user-avatar" style="width:44px;height:44px;font-size:16px;background:{% if w.total > 10 %}var(--danger){% elif w.total > 5 %}var(--warning){% else %}var(--success){% endif %}">{{ w.user.username[0].upper() }}</div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:700">{{ w.user.username }}</div>
+        <div style="font-size:12px;color:var(--text-muted)">{{ w.user.email }}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:22px;font-weight:800;color:{% if w.total > 10 %}var(--danger){% elif w.total > 5 %}var(--warning){% else %}var(--success){% endif %}">{{ w.total }}</div>
+        <div style="font-size:11px;color:var(--text-muted)">active tasks</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
+      {% for label, count, color in [('Pending', w.pending, '#f59e0b'), ('Active', w.in_progress, '#3b82f6'), ('Done', w.completed, '#10b981'), ('Overdue', w.overdue, '#ef4444')] %}
+      <div style="text-align:center;padding:8px 4px;background:var(--bg);border-radius:8px">
+        <div style="font-size:18px;font-weight:700;color:{{ color }}">{{ count }}</div>
+        <div style="font-size:10px;color:var(--text-muted)">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:var(--text-muted)">Capacity Load</span>
+        <span style="font-weight:600;color:{% if w.total > 10 %}var(--danger){% elif w.total > 5 %}var(--warning){% else %}var(--success){% endif %}">{% if w.total > 10 %}Overloaded{% elif w.total > 5 %}Heavy{% elif w.total > 2 %}Normal{% else %}Light{% endif %}</span>
+      </div>
+      <div class="progress-bar-custom">
+        <div class="progress-fill" style="width:{{ [w.total * 8, 100]|min }}%;background:{% if w.total > 10 %}var(--danger){% elif w.total > 5 %}var(--warning){% else %}var(--success){% endif %}"></div>
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:var(--text-muted)">
+      <i class="bi bi-stopwatch" style="color:var(--primary)"></i> <strong>{{ w.hours }}h</strong> logged
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon">👥</div>
+  <div class="empty-state-title">No team members yet</div>
+  <div class="empty-state-text">Add members to your projects to see workload distribution.</div>
+</div>
+{% endif %}
+{% endblock %}

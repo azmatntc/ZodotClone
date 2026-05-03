@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Create Task — {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.view_project', project_id=project.id) }}">{{ project.title }}</a> <i class="bi bi-chevron-right"></i> Create Task</div>
+    <h1 class="page-title">Create Task</h1>
+  </div>
+</div>
+
+<div style="max-width:700px">
+  <div class="card" style="padding:28px">
+    <form method="POST" action="{{ url_for('main.create_task', project_id=project.id) }}">
+      <div class="form-group"><label class="form-label">Task Title *</label><input type="text" name="title" class="form-control" required autofocus></div>
+      <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Priority</label>
+          <select name="priority" class="form-control"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+        <div class="form-group"><label class="form-label">Category</label><input type="text" name="category" class="form-control" value="general"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Assignee</label>
+          <select name="assignee_id" class="form-control"><option value="">Unassigned</option>{% for m in team_members %}<option value="{{ m.id }}">{{ m.username }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input type="date" name="due_date" class="form-control"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Estimated Hours</label><input type="number" name="estimated_hours" class="form-control" step="0.5" min="0"></div>
+        <div class="form-group"><label class="form-label">Story Points</label><input type="number" name="story_points" class="form-control" value="1" min="1"></div>
+      </div>
+      {% if labels %}
+      <div class="form-group"><label class="form-label">Labels</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          {% for label in labels %}
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" name="label_ids" value="{{ label.id }}">
+            <span style="background:{{ label.color }};color:white;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:600">{{ label.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if sprints %}
+      <div class="form-group"><label class="form-label">Add to Sprint</label>
+        <select name="sprint_id" class="form-control"><option value="">No sprint</option>{% for s in sprints %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="form-group"><label class="form-label">Checklist Items <span style="font-size:11px;color:var(--text-muted)">(one per line)</span></label>
+        <textarea name="checklist_items" class="form-control" rows="3" placeholder="Research&#10;Write draft&#10;Review"></textarea></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+        <input type="checkbox" name="is_recurring" id="isRec" style="width:16px;height:16px">
+        <label for="isRec" style="cursor:pointer;font-size:13px">Recurring task</label>
+        <select name="recurrence_interval" class="form-control" style="max-width:130px"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:12px">
+        <a href="{{ url_for('main.view_project', project_id=project.id) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="flex:1">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

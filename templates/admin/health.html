@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}System Health — Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('admin.panel') }}">Admin</a> <i class="bi bi-chevron-right"></i> System Health</div>
+    <h1 class="page-title">System Health Monitor</h1>
+    <p class="page-subtitle">Real-time status of all system components.</p>
+  </div>
+  <a href="{{ url_for('admin.health') }}" class="btn btn-primary btn-sm"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+  <div class="stat-card">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="stat-icon" style="background:#d1fae5"><i class="bi bi-database-check" style="color:var(--success)"></i></div>
+      <span class="badge-status badge-{% if 'error' in db_status %}high{% else %}completed{% endif %}" style="font-size:11px">{% if 'error' in db_status %}Error{% else %}Healthy{% endif %}</span>
+    </div>
+    <div class="stat-value" style="font-size:18px">PostgreSQL</div>
+    <div class="stat-label">{{ db_version[:40] }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#dbeafe"><i class="bi bi-server" style="color:var(--info)"></i></div>
+    <div class="stat-value" style="font-size:18px">Flask</div>
+    <div class="stat-label">Running on port 5000</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#ede9fe"><i class="bi bi-lightning" style="color:#7c3aed"></i></div>
+    <div class="stat-value" style="font-size:18px">WebSocket</div>
+    <div class="stat-label">Socket.IO active</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px">
+  {% for label, value, icon, bg, color in [
+    ('Users', stats.users, 'bi-people', '#e0e7ff', '#4f46e5'),
+    ('Projects', stats.projects, 'bi-folder2-open', '#d1fae5', '#10b981'),
+    ('Tasks', stats.tasks, 'bi-list-task', '#dbeafe', '#3b82f6'),
+    ('Notifications', stats.notifications, 'bi-bell', '#fef3c7', '#f59e0b'),
+    ('Audit Logs', stats.audit_logs, 'bi-journal', '#fee2e2', '#ef4444'),
+  ] %}
+  <div class="stat-card">
+    <div class="stat-icon" style="background:{{ bg }}"><i class="bi {{ icon }}" style="color:{{ color }}"></i></div>
+    <div class="stat-value">{{ value }}</div>
+    <div class="stat-label">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="padding:20px">
+  <h4 style="font-weight:700;margin-bottom:16px"><i class="bi bi-info-circle" style="color:var(--info)"></i> System Info</h4>
+  <table class="data-table">
+    <tbody>
+      <tr><td style="font-weight:600;width:200px">DB Connection</td><td><span class="badge-status badge-{% if 'error' in db_status %}high{% else %}completed{% endif %}">{{ db_status }}</span></td></tr>
+      <tr><td style="font-weight:600">PostgreSQL Version</td><td style="font-size:13px">{{ db_version }}</td></tr>
+      <tr><td style="font-weight:600">App Framework</td><td style="font-size:13px">Flask 3.x with SQLAlchemy 2.x</td></tr>
+      <tr><td style="font-weight:600">Real-time</td><td style="font-size:13px">Flask-SocketIO with eventlet</td></tr>
+      <tr><td style="font-weight:600">Security</td><td style="font-size:13px">Flask-Login + TOTP 2FA (pyotp)</td></tr>
+      <tr><td style="font-weight:600">Total Users</td><td style="font-size:13px">{{ stats.users }}</td></tr>
+      <tr><td style="font-weight:600">Total Records</td><td style="font-size:13px">{{ stats.projects + stats.tasks + stats.notifications + stats.audit_logs }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

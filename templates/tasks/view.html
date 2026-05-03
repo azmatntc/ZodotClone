@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} — Zodot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom">
+      <a href="{{ url_for('main.dashboard') }}">Home</a> <i class="bi bi-chevron-right"></i>
+      <a href="{{ url_for('main.projects') }}">Projects</a> <i class="bi bi-chevron-right"></i>
+      <a href="{{ url_for('main.view_project', project_id=task.project_id) }}">{{ task.project.title }}</a> <i class="bi bi-chevron-right"></i>
+      Task
+    </div>
+    <h1 class="page-title" style="max-width:700px">{{ task.title }}</h1>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <span class="badge-status badge-{{ task.status }}">{{ task.status.replace('_',' ') }}</span>
+      <span class="badge-status badge-{{ task.priority }}">{{ task.priority }} priority</span>
+      {% if task.is_overdue() %}<span class="badge-status badge-high">⚠️ Overdue</span>{% endif %}
+      {% if task.is_recurring %}<span class="badge-status badge-pending"><i class="bi bi-arrow-repeat"></i> {{ task.recurrence_interval }}</span>{% endif %}
+      {% for tl in task.task_labels %}
+      <span style="background:{{ tl.label.color }};color:white;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:600">{{ tl.label.name }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('editModal').style.display='flex'"><i class="bi bi-pencil"></i> Edit</button>
+    <form method="POST" action="{{ url_for('main.clone_task', task_id=task.id) }}" style="margin:0">
+      <button type="submit" class="btn btn-outline btn-sm no-guard"><i class="bi bi-copy"></i> Clone</button>
+    </form>
+    <form method="POST" action="{{ url_for('main.delete_task', task_id=task.id) }}" style="margin:0" onsubmit="return confirm('Delete this task permanently?')">
+      <button type="submit" class="btn btn-danger btn-sm no-guard"><i class="bi bi-trash"></i> Delete</button>
+    </form>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+  <!-- MAIN COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- DETAILS CARD -->
+    <div class="card" style="padding:20px">
+      <h4 style="font-weight:700;margin-bottom:16px"><i class="bi bi-info-circle" style="color:var(--primary)"></i> Task Details</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:14px">
+        <div><span style="color:var(--text-muted)">Status</span>
+          <form method="POST" action="{{ url_for('main.update_task', task_id=task.id) }}" style="margin-top:4px">
+            <select name="status" class="form-control" onchange="this.form.submit()">
+              {% for s in ['pending','in_progress','review','completed'] %}
+              <option value="{{ s }}" {% if task.status == s %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+        <div><span style="color:var(--text-muted)">Priority</span>
+          <form method="POST" action="{{ url_for('main.update_task', task_id=task.id) }}" style="margin-top:4px">
+            <select name="priority" class="form-control" onchange="this.form.submit()">
+              {% for p in ['low','medium','high'] %}
+              <option value="{{ p }}" {% if task.priority == p %}selected{% endif %}>{{ p.title() }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+        <div><span style="color:var(--text-muted)">Assignee</span>
+          <form method="POST" action="{{ url_for('main.update_task', task_id=task.id) }}" style="margin-top:4px">
+            <select name="assignee_id" class="form-control" onchange="this.form.submit()">
+              <option value="">Unassigned</option>
+              {% for m in team_members %}<option value="{{ m.id }}" {% if task.assignee_id == m.id %}selected{% endif %}>{{ m.username }}</option>{% endfor %}
+            </select>
+          </form>
+        </div>
+        <div><span style="color:var(--text-muted)">Due Date</span>
+          <div style="margin-top:4px;font-weight:600" {% if task.due_date %}data-due-date="{{ task.due_date.strftime('%Y-%m-%d') }}"{% endif %}>
+            {{ task.due_date.strftime('%b %d, %Y') if task.due_date else 'No due date' }}
+          </div>
+        </div>
+        <div><span style="color:var(--text-muted)">Estimated</span><div style="margin-top:4px;font-weight:600">{{ task.estimated_hours or 0 }}h</div></div>
+        <div><span style="color:var(--text-muted)">Logged</span><div style="margin-top:4px;font-weight:600;color:var(--primary)">{{ "%.1f"|format(task.total_logged_hours()) }}h</div></div>
+        <div><span style="color:var(--text-muted)">Story Points</span><div style="margin-top:4px;font-weight:600">{{ task.story_points }}</div></div>
+        <div><span style="color:var(--text-muted)">Category</span><div style="margin-top:4px;font-weight:600">{{ task.category or '—' }}</div></div>
+      </div>
+      {% if task.description %}
+      <div class="divider"></div>
+      <div style="font-size:14px;line-height:1.7;color:var(--text)">{{ task.description }}</div>
+      {% endif %}
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="card" style="padding:20px">
+      <h4 style="font-weight:700;margin-bottom:16px"><i class="bi bi-speedometer" style="color:var(--primary)"></i> Progress</h4>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <span style="font-size:32px;font-weight:800;color:var(--primary)">{{ task.completion_percentage }}%</span>
+        <div style="flex:1">
+          <div class="progress-bar-custom" style="height:12px">
+            <div class="progress-fill {% if task.completion_percentage==100 %}complete{% endif %}" id="taskProgressBar" style="width:{{ task.completion_percentage }}%"></div>
+          </div>
+        </div>
+      </div>
+      <form method="POST" action="{{ url_for('main.update_task', task_id=task.id) }}" style="display:flex;gap:8px;align-items:center">
+        <input type="range" name="completion_percentage" min="0" max="100" step="5" value="{{ task.completion_percentage }}" class="form-control" style="flex:1;cursor:pointer" oninput="document.getElementById('pctVal').textContent=this.value+'%';document.getElementById('taskProgressBar').style.width=this.value+'%'">
+        <span id="pctVal" style="font-weight:700;min-width:40px">{{ task.completion_percentage }}%</span>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </form>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="card" style="padding:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h4 style="font-weight:700;margin-bottom:0"><i class="bi bi-check2-square" style="color:var(--success)"></i> Checklist</h4>
+        <span id="checklistProgressLabel" style="font-size:13px;color:var(--text-muted)">{{ task.checklist_progress() }}%</span>
+      </div>
+      {% if task.checklists %}
+      <div class="progress-bar-custom" style="margin-bottom:12px">
+        <div class="progress-fill" id="checklistProgressBar" style="width:{{ task.checklist_progress() }}%"></div>
+      </div>
+      {% for item in task.checklists %}
+      <div class="checklist-item" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <input type="checkbox" {% if item.is_done %}checked{% endif %} onchange="toggleChecklist({{ item.id }}, this)" style="width:16px;height:16px;cursor:pointer">
+        <span class="checklist-label" style="flex:1;font-size:14px{% if item.is_done %};text-decoration:line-through;color:var(--text-muted){% endif %}">{{ item.content }}</span>
+        {% if item.is_done and item.completed_at %}
+        <span style="font-size:11px;color:var(--text-muted)">{{ item.completed_at.strftime('%b %d') }}</span>
+        {% endif %}
+        <form method="POST" action="{{ url_for('main.delete_checklist_item', item_id=item.id) }}" style="margin:0">
+          <button type="submit" class="btn btn-sm btn-danger no-guard" style="width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center"><i class="bi bi-x"></i></button>
+        </form>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">No checklist items yet.</div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('main.add_checklist_item', task_id=task.id) }}" style="display:flex;gap:8px;margin-top:12px">
+        <input type="text" name="content" class="form-control" placeholder="Add checklist item..." required>
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+      </form>
+    </div>
+
+    <!-- COMMENTS -->
+    <div class="card" style="padding:20px">
+      <h4 style="font-weight:700;margin-bottom:16px"><i class="bi bi-chat-dots" style="color:var(--info)"></i> Discussion ({{ comments|length }})</h4>
+      {% for comment in comments %}
+      <div style="display:flex;gap:12px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+        <div class="user-avatar" style="width:36px;height:36px;font-size:13px;background:var(--primary);flex-shrink:0">{{ comment.author.username[0].upper() }}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;font-size:13px">{{ comment.author.username }}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:12px;color:var(--text-muted)">{{ comment.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+              {% if comment.user_id == current_user.id %}
+              <form method="POST" action="{{ url_for('main.delete_comment', comment_id=comment.id) }}" style="margin:0">
+                <button type="submit" class="btn btn-sm btn-danger no-guard" style="padding:2px 8px;font-size:11px"><i class="bi bi-trash"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          <div style="font-size:14px;line-height:1.6;white-space:pre-wrap">{{ comment.content }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      <form method="POST" action="{{ url_for('main.add_comment', task_id=task.id) }}" style="margin-top:8px">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <div class="user-avatar" style="width:36px;height:36px;font-size:13px;background:var(--primary);flex-shrink:0">{{ current_user.username[0].upper() }}</div>
+          <div style="flex:1">
+            <textarea name="content" class="form-control" rows="2" placeholder="Write a comment..." required></textarea>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:8px"><i class="bi bi-send"></i> Comment</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SIDEBAR COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- TIME TRACKING -->
+    <div class="card" style="padding:20px">
+      <h4 style="font-weight:700;margin-bottom:14px"><i class="bi bi-stopwatch" style="color:var(--warning)"></i> Time Tracking</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div style="text-align:center;padding:10px;background:var(--bg);border-radius:8px">
+          <div style="font-size:18px;font-weight:700">{{ task.estimated_hours or 0 }}h</div>
+          <div style="font-size:11px;color:var(--text-muted)">Estimated</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--bg);border-radius:8px">
+          <div style="font-size:18px;font-weight:700;color:var(--primary)">{{ "%.1f"|format(task.total_logged_hours()) }}h</div>
+          <div style="font-size:11px;color:var(--text-muted)">Logged</div>
+        </div>
+      </div>
+      {% if task.time_entries %}
+      <div style="max-height:150px;overflow-y:auto;margin-bottom:12px">
+        {% for entry in task.time_entries %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <div>
+            <span style="font-weight:600">{{ entry.hours }}h</span>
+            {% if entry.description %}<span style="color:var(--text-muted)"> — {{ entry.description[:30] }}</span>{% endif %}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;color:var(--text-muted)">{{ entry.date.strftime('%b %d') }}</span>
+            <form method="POST" action="{{ url_for('main.delete_time_entry', entry_id=entry.id) }}" style="margin:0">
+              <button type="submit" class="btn btn-sm btn-danger no-guard" style="width:24px;height:24px;padding:0;font-size:10px"><i class="bi bi-x"></i></button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('main.log_time', task_id=task.id) }}">
+        <div class="form-row" style="margin-bottom:8px">
+          <div class="form-group" style="margin-bottom:0"><label class="form-label" style="font-size:11px">Hours *</label><input type="number" name="hours" class="form-control" step="0.25" min="0.25" required placeholder="1.5"></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label" style="font-size:11px">Date</label><input type="date" name="date" class="form-control" value="{{ now.strftime('%Y-%m-%d') if now else '' }}"></div>
+        </div>
+        <div class="form-group"><input type="text" name="description" class="form-control" placeholder="What did you work on?"></div>
+        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle"></i> Log Time</button>
+      </form>
+    </div>
+
+    <!-- LABELS -->
+    <div class="card" style="padding:16px">
+      <h5 style="font-weight:700;margin-bottom:12px"><i class="bi bi-tags" style="color:var(--primary)"></i> Labels</h5>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        {% set task_label_ids = task.task_labels|map(attribute='label_id')|list %}
+        {% for label in labels %}
+        <button onclick="toggleLabelAjax({{ task.id }}, {{ label.id }}, this)" class="btn btn-sm {% if label.id in task_label_ids %}btn-primary{% else %}btn-outline{% endif %}" style="background:{% if label.id in task_label_ids %}{{ label.color }}{% else %}transparent {% endif %};color:{% if label.id in task_label_ids %}white{% else %}var(--text){% endif %};border-color:{{ label.color }}">{{ label.name }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- DEPENDENCIES -->
+    <div class="card" style="padding:16px">
+      <h5 style="font-weight:700;margin-bottom:12px"><i class="bi bi-diagram-3" style="color:var(--warning)"></i> Dependencies</h5>
+      {% if task.dependencies %}
+        {% for dep in task.dependencies %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <div><i class="bi bi-arrow-right" style="color:var(--text-muted)"></i> <a href="{{ url_for('main.view_task', task_id=dep.depends_on_id) }}" style="color:var(--primary)">Task #{{ dep.depends_on_id }}</a></div>
+          <form method="POST" action="{{ url_for('main.delete_dependency', dep_id=dep.id) }}" style="margin:0">
+            <button type="submit" class="btn btn-sm btn-danger no-guard" style="width:24px;height:24px;padding:0;font-size:10px"><i class="bi bi-x"></i></button>
+          </form>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px">No dependencies</div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('main.add_dependency', task_id=task.id) }}" style="display:flex;gap:6px;margin-top:8px">
+        <select name="depends_on_id" class="form-control" style="flex:1;font-size:12px">
+          {% for t in all_project_tasks %}<option value="{{ t.id }}">{{ t.title[:30] }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+      </form>
+    </div>
+
+    <!-- STATUS HISTORY -->
+    <div class="card" style="padding:16px">
+      <h5 style="font-weight:700;margin-bottom:12px"><i class="bi bi-clock-history" style="color:var(--info)"></i> Status History</h5>
+      {% if task.status_history %}
+        {% for sh in task.status_history[:6] %}
+        <div style="font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+          <span><span class="badge-status badge-{{ sh.old_status }}" style="font-size:10px;padding:1px 6px">{{ sh.old_status or 'new' }}</span> → <span class="badge-status badge-{{ sh.new_status }}" style="font-size:10px;padding:1px 6px">{{ sh.new_status }}</span></span>
+          <span style="color:var(--text-muted)">{{ sh.changed_at.strftime('%b %d, %H:%M') }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="font-size:13px;color:var(--text-muted)">No history yet</div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <div class="modal-header"><h5 style="font-weight:700">Edit Task</h5><button class="close-btn" onclick="document.getElementById('editModal').style.display='none'"><i class="bi bi-x"></i></button></div>
+    <form method="POST" action="{{ url_for('main.edit_task', task_id=task.id) }}">
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Title</label><input type="text" name="title" class="form-control" value="{{ task.title }}" required></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3">{{ task.description or '' }}</textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Priority</label>
+            <select name="priority" class="form-control">{% for p in ['low','medium','high'] %}<option value="{{ p }}" {% if task.priority == p %}selected{% endif %}>{{ p.title() }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label">Category</label><input type="text" name="category" class="form-control" value="{{ task.category or '' }}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Due Date</label><input type="date" name="due_date" class="form-control" value="{{ task.due_date.strftime('%Y-%m-%d') if task.due_date else '' }}"></div>
+          <div class="form-group"><label class="form-label">Estimated Hours</label><input type="number" name="estimated_hours" class="form-control" step="0.5" value="{{ task.estimated_hours or '' }}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Story Points</label><input type="number" name="story_points" class="form-control" value="{{ task.story_points }}"></div>
+          <div class="form-group" style="display:flex;align-items:flex-end;gap:8px;padding-bottom:2px">
+            <input type="checkbox" name="is_recurring" id="editRecurring" style="width:16px;height:16px" {% if task.is_recurring %}checked{% endif %}>
+            <label for="editRecurring" style="font-size:13px;cursor:pointer">Recurring</label>
+            <select name="recurrence_interval" class="form-control" style="flex:1">
+              <option value="daily" {% if task.recurrence_interval=='daily' %}selected{% endif %}>Daily</option>
+              <option value="weekly" {% if task.recurrence_interval=='weekly' %}selected{% endif %}>Weekly</option>
+              <option value="monthly" {% if task.recurrence_interval=='monthly' %}selected{% endif %}>Monthly</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('editModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleLabelAjax(taskId, labelId, btn) {
+  fetch(`/tasks/${taskId}/labels/${labelId}/toggle`, { method: 'POST' })
+  .then(r => r.json()).then(() => setTimeout(() => location.reload(), 300));
+}
+</script>
+{% endblock %}

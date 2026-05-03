@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Sprint Burndown — {{ sprint.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.view_project', project_id=sprint.project_id) }}">{{ sprint.project.title }}</a> <i class="bi bi-chevron-right"></i> Sprint Burndown</div>
+    <h1 class="page-title">{{ sprint.name }} — Burndown</h1>
+    <p class="page-subtitle">Sprint progress and velocity tracking.</p>
+  </div>
+  <span class="badge-status badge-{% if sprint.status == 'active' %}in_progress{% elif sprint.status == 'completed' %}completed{% else %}pending{% endif %}" style="align-self:center">{{ sprint.status }}</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#e0e7ff"><i class="bi bi-lightning" style="color:#4f46e5"></i></div>
+    <div class="stat-value">{{ total_points }}</div>
+    <div class="stat-label">Total Story Points</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#d1fae5"><i class="bi bi-check2-all" style="color:#10b981"></i></div>
+    <div class="stat-value">{{ completed_points }}</div>
+    <div class="stat-label">Points Completed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fee2e2"><i class="bi bi-hourglass" style="color:#ef4444"></i></div>
+    <div class="stat-value">{{ remaining }}</div>
+    <div class="stat-label">Remaining Points</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fef3c7"><i class="bi bi-speedometer2" style="color:#f59e0b"></i></div>
+    <div class="stat-value">{% if sprint.velocity > 0 %}{{ sprint.velocity|int }}{% else %}{{ completed_points }}{% endif %}</div>
+    <div class="stat-label">Velocity</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+  <div class="card">
+    <div class="card-header-custom"><h3 class="card-title-custom">Burndown Chart</h3></div>
+    <div style="padding:20px;height:300px"><canvas id="burndownChart"></canvas></div>
+  </div>
+  <div class="card" style="padding:20px">
+    <h4 style="font-weight:700;margin-bottom:16px">Sprint Tasks</h4>
+    {% for st in sprint_task_links %}
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="width:8px;height:8px;border-radius:50%;background:{% if st.sprint_task_ref and st.sprint_task_ref.status == 'completed' %}var(--success){% else %}var(--text-muted){% endif %};flex-shrink:0"></div>
+      <div style="flex:1;font-size:13px">{{ st.sprint_task_ref.title[:40] if st.sprint_task_ref else 'Unknown task' }}</div>
+      <span style="font-size:12px;font-weight:600;color:var(--primary)">{{ st.story_points }}pt</span>
+    </div>
+    {% endfor %}
+    {% if sprint.goal %}
+    <div style="margin-top:16px;padding:12px;background:var(--bg);border-radius:8px">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:4px">SPRINT GOAL</div>
+      <div style="font-size:13px">{{ sprint.goal }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const textColor = isDark ? '#94a3b8' : '#64748b';
+const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+
+new Chart(document.getElementById('burndownChart'), {
+  type: 'line',
+  data: {
+    labels: ['Start', 'Day 2', 'Day 4', 'Day 6', 'Day 8', 'Day 10', 'End'],
+    datasets: [
+      { label: 'Ideal', data: [{{ total_points }}, {{ (total_points * 5/6)|int }}, {{ (total_points * 4/6)|int }}, {{ (total_points * 3/6)|int }}, {{ (total_points * 2/6)|int }}, {{ (total_points * 1/6)|int }}, 0], borderColor: '#94a3b8', borderDash: [6,3], pointRadius: 0, borderWidth: 2 },
+      { label: 'Actual', data: [{{ total_points }}, {{ total_points }}, null, null, {{ remaining }}, null, {{ remaining }}], borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.3, pointRadius: 5 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: textColor, font: { size: 12 } } } }, scales: { y: { min: 0, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } } }
+});
+</script>
+{% endblock %}

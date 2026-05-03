@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('admin.panel') }}">Admin</a> <i class="bi bi-chevron-right"></i> Audit Log</div>
+    <h1 class="page-title">Audit Log</h1>
+    <p class="page-subtitle">Complete record of all actions in the system.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;padding:14px">
+  <form method="GET" style="display:flex;gap:10px">
+    <input type="text" name="action" class="form-control" style="max-width:280px" placeholder="Filter by action..." value="{{ action_filter }}">
+    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Filter</button>
+    {% if action_filter %}<a href="{{ url_for('admin.audit_log') }}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <table class="data-table">
+    <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for log in logs.items %}
+    <tr>
+      <td style="font-size:12px;color:var(--text-muted);white-space:nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td style="font-weight:600;font-size:13px">{{ log.user.username if log.user else '<system>' }}</td>
+      <td><code style="background:var(--bg);padding:2px 8px;border-radius:4px;font-size:12px;white-space:nowrap">{{ log.action }}</code></td>
+      <td style="font-size:13px">{% if log.entity_type %}<span style="color:var(--text-muted)">{{ log.entity_type }}</span>{% if log.entity_name %}: <strong>{{ log.entity_name[:30] }}</strong>{% endif %}{% else %}—{% endif %}</td>
+      <td style="font-size:12px;color:var(--text-muted)">{{ log.details[:60] if log.details else '—' }}</td>
+      <td style="font-size:12px;color:var(--text-muted)">{{ log.ip_address or '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if logs.pages > 1 %}
+  <div class="pagination">
+    {% if logs.has_prev %}<a href="{{ url_for('admin.audit_log', page=logs.prev_num, action=action_filter) }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>{% endif %}
+    {% for p in logs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}<a href="{{ url_for('admin.audit_log', page=p, action=action_filter) }}" class="page-btn {% if p == logs.page %}active{% endif %}">{{ p }}</a>
+      {% else %}<span style="padding:0 4px;color:var(--text-muted)">…</span>{% endif %}
+    {% endfor %}
+    {% if logs.has_next %}<a href="{{ url_for('admin.audit_log', page=logs.next_num, action=action_filter) }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

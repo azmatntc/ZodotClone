@@ -1,47 +1,110 @@
 {% extends "base.html" %}
+{% block title %}Projects — Zodot{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <h1>Projects</h1>
-        </div>
-        <div class="col-md-6 text-md-end">
-            <a href="{{ url_for('main.create_project') }}" class="btn btn-primary">Create Project</a>
-        </div>
-    </div>
-
-    <div class="row mb-4">
-        <div class="col">
-            <input type="text" id="projectSearch" class="form-control" placeholder="Search projects...">
-        </div>
-    </div>
-
-    <div class="row">
-        {% for project in projects %}
-        <div class="col-md-6 mb-4">
-            <div class="project-card">
-                <h3 class="project-title">{{ project.title }}</h3>
-                <p class="project-description">{{ project.description }}</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="badge bg-{{ 'success' if project.status == 'active' else 'secondary' }}">
-                        {{ project.status }}
-                    </span>
-                    <small class="text-muted">Created {{ project.created_at.strftime('%Y-%m-%d') }}</small>
-                </div>
-                <div class="mt-3">
-                    <button class="btn btn-sm btn-outline-primary">Edit</button>
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
-
-        {% if not projects %}
-        <div class="col">
-            <p class="text-center text-muted">No projects found. Create your first project!</p>
-        </div>
-        {% endif %}
-    </div>
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('main.dashboard') }}">Home</a> <i class="bi bi-chevron-right"></i> Projects</div>
+    <h1 class="page-title">Projects</h1>
+    <p class="page-subtitle">{{ projects|length }} project{{ 's' if projects|length != 1 }} found</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('analytics.export_projects') }}" class="btn btn-outline btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+    <a href="{{ url_for('main.create_project') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New Project</a>
+  </div>
 </div>
+
+<!-- FILTERS -->
+<div class="card" style="margin-bottom:20px;padding:16px">
+  <form method="GET" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <input type="text" id="localSearch" class="form-control" style="max-width:260px" placeholder="Search projects..." oninput="filterProjects(this.value)">
+    <select name="status" class="form-control" style="max-width:160px" onchange="this.form.submit()">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+      <option value="on_hold" {% if status_filter == 'on_hold' %}selected{% endif %}>On Hold</option>
+      <option value="archived" {% if status_filter == 'archived' %}selected{% endif %}>Archived</option>
+    </select>
+    <select name="priority" class="form-control" style="max-width:160px" onchange="this.form.submit()">
+      <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All Priorities</option>
+      <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+      <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+    </select>
+    <select name="sort" class="form-control" style="max-width:160px" onchange="this.form.submit()">
+      <option value="updated_at" {% if sort == 'updated_at' %}selected{% endif %}>Last Updated</option>
+      <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Date Created</option>
+      <option value="title" {% if sort == 'title' %}selected{% endif %}>Title A–Z</option>
+      <option value="health" {% if sort == 'health' %}selected{% endif %}>Health Score</option>
+    </select>
+    {% if status_filter != 'all' or priority_filter != 'all' %}
+    <a href="{{ url_for('main.projects') }}" class="btn btn-sm btn-outline"><i class="bi bi-x"></i> Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if projects %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px">
+  {% for project in projects %}
+  <div class="project-card-wrapper">
+    <a href="{{ url_for('main.view_project', project_id=project.id) }}" class="project-card" style="display:block;color:inherit;text-decoration:none">
+      <div class="project-color-bar" style="background:{{ project.color }};margin-bottom:14px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <h3 class="project-title" style="font-size:15px;margin:0">{{ project.title }}</h3>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="badge-status badge-{{ project.status }}" style="font-size:11px">{{ project.status.replace('_',' ') }}</span>
+          <span data-health="{{ project.health_score }}" class="health-score health-excellent" style="font-size:11px;padding:2px 8px"><i class="bi bi-heart-pulse"></i> {{ project.health_score }}</span>
+        </div>
+      </div>
+      {% if project.description %}
+      <p class="project-description" style="font-size:13px;margin-bottom:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ project.description }}</p>
+      {% endif %}
+
+      <!-- Progress -->
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+          <span style="color:var(--text-muted)">Completion</span>
+          <span style="font-weight:600">{{ project.completion_percentage }}%</span>
+        </div>
+        <div class="progress-bar-custom">
+          <div class="progress-fill {% if project.completion_percentage == 100 %}complete{% endif %}" style="width:{{ project.completion_percentage }}%"></div>
+        </div>
+      </div>
+
+      <!-- Meta -->
+      <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-muted)">
+        <span><i class="bi bi-list-task"></i> {{ project.tasks|length }} tasks</span>
+        <span><i class="bi bi-people"></i> {{ project.members|length }} members</span>
+        {% if project.budget > 0 %}
+        <span><i class="bi bi-cash"></i> ${{ "%.0f"|format(project.budget_spent or 0) }}/${{ "%.0f"|format(project.budget) }}</span>
+        {% endif %}
+        {% if project.end_date %}
+        <span data-due-date="{{ project.end_date.strftime('%Y-%m-%d') }}">
+          <i class="bi bi-calendar-event"></i> {{ project.end_date.strftime('%b %d, %Y') }}
+        </span>
+        {% endif %}
+      </div>
+    </a>
+
+    <!-- ACTIONS -->
+    <div style="display:flex;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--border)">
+      <a href="{{ url_for('main.view_project', project_id=project.id) }}" class="btn btn-sm btn-primary" style="flex:1;justify-content:center"><i class="bi bi-eye"></i> View</a>
+      <a href="{{ url_for('main.kanban', project_id=project.id) }}" class="btn btn-sm btn-outline"><i class="bi bi-kanban"></i></a>
+      <a href="{{ url_for('analytics.project_report', project_id=project.id) }}" class="btn btn-sm btn-outline"><i class="bi bi-bar-chart"></i></a>
+      <a href="{{ url_for('main.edit_project', project_id=project.id) }}" class="btn btn-sm btn-outline"><i class="bi bi-pencil"></i></a>
+      <form method="POST" action="{{ url_for('main.archive_project', project_id=project.id) }}" style="margin:0" onsubmit="return confirm('Archive this project?')">
+        <button type="submit" class="btn btn-sm btn-outline" title="Archive"><i class="bi bi-archive"></i></button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-top:60px">
+  <div class="empty-state-icon">📁</div>
+  <div class="empty-state-title">No projects found</div>
+  <div class="empty-state-text">{% if status_filter != 'all' or priority_filter != 'all' %}Try clearing the filters.{% else %}Create your first project to get started.{% endif %}</div>
+  <a href="{{ url_for('main.create_project') }}" class="btn btn-primary mt-4">Create Project</a>
+</div>
+{% endif %}
 {% endblock %}

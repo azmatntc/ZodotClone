@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Manage Users — Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('admin.panel') }}">Admin</a> <i class="bi bi-chevron-right"></i> Users</div>
+    <h1 class="page-title">User Management</h1>
+    <p class="page-subtitle">{{ users.total }} registered users</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;padding:14px">
+  <form method="GET" style="display:flex;gap:10px;align-items:center">
+    <input type="text" name="search" class="form-control" style="max-width:320px" placeholder="Search by username or email..." value="{{ search }}">
+    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Search</button>
+    {% if search %}<a href="{{ url_for('admin.users') }}" class="btn btn-outline btn-sm"><i class="bi bi-x"></i> Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <table class="data-table">
+    <thead>
+      <tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th>Joined</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for user in users.items %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="user-avatar" style="width:32px;height:32px;font-size:12px;background:{% if user.is_admin %}var(--danger){% else %}var(--primary){% endif %}">{{ user.username[0].upper() }}</div>
+            <div>
+              <div style="font-weight:600;font-size:14px">{{ user.username }}</div>
+              {% if user.profile and user.profile.job_title %}<div style="font-size:11px;color:var(--text-muted)">{{ user.profile.job_title }}</div>{% endif %}
+            </div>
+          </div>
+        </td>
+        <td style="font-size:13px">{{ user.email }}</td>
+        <td>
+          {% if user.is_admin %}<span class="badge-status badge-high" style="font-size:11px">Admin</span>
+          {% else %}<span class="badge-status badge-pending" style="font-size:11px">Member</span>{% endif %}
+        </td>
+        <td>
+          {% if user.is_active_user %}<span class="badge-status badge-active" style="font-size:11px">Active</span>
+          {% else %}<span class="badge-status badge-archived" style="font-size:11px">Inactive</span>{% endif %}
+        </td>
+        <td style="font-size:12px;color:var(--text-muted)">{{ user.last_login.strftime('%b %d, %Y') if user.last_login else 'Never' }}</td>
+        <td style="font-size:12px;color:var(--text-muted)">{{ user.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          <div style="display:flex;gap:4px">
+            {% if user.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.toggle_admin', user_id=user.id) }}" style="margin:0">
+              <button type="submit" class="btn btn-sm btn-outline no-guard" title="Toggle admin">
+                <i class="bi bi-{% if user.is_admin %}person-dash{% else %}person-check{% endif %}"></i>
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.toggle_active', user_id=user.id) }}" style="margin:0">
+              <button type="submit" class="btn btn-sm btn-{% if user.is_active_user %}warning{% else %}success{% endif %} no-guard" title="{% if user.is_active_user %}Deactivate{% else %}Activate{% endif %}">
+                <i class="bi bi-{% if user.is_active_user %}pause{% else %}play{% endif %}"></i>
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" style="margin:0" onsubmit="return confirm('Delete {{ user.username }} permanently?')">
+              <button type="submit" class="btn btn-sm btn-danger no-guard"><i class="bi bi-trash"></i></button>
+            </form>
+            {% else %}
+            <span style="font-size:12px;color:var(--text-muted)">You</span>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- PAGINATION -->
+  {% if users.pages > 1 %}
+  <div class="pagination">
+    {% if users.has_prev %}<a href="{{ url_for('admin.users', page=users.prev_num, search=search) }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>{% endif %}
+    {% for p in users.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}<a href="{{ url_for('admin.users', page=p, search=search) }}" class="page-btn {% if p == users.page %}active{% endif %}">{{ p }}</a>
+      {% else %}<span style="padding:0 4px;color:var(--text-muted)">…</span>{% endif %}
+    {% endfor %}
+    {% if users.has_next %}<a href="{{ url_for('admin.users', page=users.next_num, search=search) }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

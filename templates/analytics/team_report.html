@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Team Performance — Zodot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb-custom"><a href="{{ url_for('analytics.index') }}">Reports</a> <i class="bi bi-chevron-right"></i> Team Performance</div>
+    <h1 class="page-title">Team Performance</h1>
+    <p class="page-subtitle">Productivity metrics and workload analysis across the team.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header-custom">
+    <h3 class="card-title-custom"><i class="bi bi-people" style="color:var(--primary)"></i> Performance Leaderboard</h3>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Rank</th><th>Member</th><th>Total Tasks</th><th>Completed</th><th>Overdue</th><th>Completion Rate</th><th>Hours Logged</th></tr>
+    </thead>
+    <tbody>
+    {% for stat in team_stats %}
+    <tr>
+      <td style="font-weight:700;font-size:16px">
+        {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="user-avatar" style="width:36px;height:36px;font-size:14px;background:{% if loop.index == 1 %}#f59e0b{% elif loop.index == 2 %}#94a3b8{% elif loop.index == 3 %}#92400e{% else %}var(--primary){% endif %}">{{ stat.user.username[0].upper() }}</div>
+          <div>
+            <div style="font-weight:700">{{ stat.user.username }}</div>
+            <div style="font-size:12px;color:var(--text-muted)">{{ stat.user.email }}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-weight:600">{{ stat.total_tasks }}</td>
+      <td style="color:var(--success);font-weight:600">{{ stat.completed }}</td>
+      <td style="color:{% if stat.overdue > 0 %}var(--danger){% else %}var(--text-muted){% endif %};font-weight:600">{{ stat.overdue }}</td>
+      <td style="min-width:150px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="progress-bar-custom" style="flex:1">
+            <div class="progress-fill {% if stat.completion_rate == 100 %}complete{% endif %}" style="width:{{ stat.completion_rate }}%"></div>
+          </div>
+          <span style="font-weight:700;font-size:14px">{{ stat.completion_rate }}%</span>
+        </div>
+      </td>
+      <td style="font-weight:600">{{ stat.hours }}h</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const names = [{% for s in team_stats %}'{{ s.user.username }}',{% endfor %}];
+const rates = [{% for s in team_stats %}{{ s.completion_rate }},{% endfor %}];
+const hours = [{% for s in team_stats %}{{ s.hours }},{% endfor %}];
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+</script>
+{% endblock %}
